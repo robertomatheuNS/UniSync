@@ -4,8 +4,11 @@ import RoleSelector from '@/components/home/RoleSelector.vue'
 </script>
 
 <template>
-  <main>
+  <div class="home">
     <HomeHero />
     <RoleSelector />
-  </main>
+  </div>
 </template>
+<style>
+@import url("/home/home.css");
+</style>

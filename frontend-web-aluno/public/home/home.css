@@ -1,0 +1,44 @@
+@font-face {
+  font-family: 'Inter Display';
+  src: url('./inter_semibold.otf') format('opentype');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter Display';
+  src: url('./inter_medium_italic.otf') format('opentype');
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+.home { color-scheme: light; background: white; color: #171927; min-height: 100vh; font: 16px system-ui, sans-serif; }
+.home * { box-sizing: border-box; }
+.home a { color: inherit; text-decoration: none; font-weight: 600; }
+.home a:focus-visible { outline: 3px solid #59509c; outline-offset: 3px; }
+.home-header, .home-footer {
+  max-width: 1260px; margin: auto; padding: 0 5%; display: flex;
+  align-items: center; justify-content: space-between;
+}
+.home-header { height: 76px; border-bottom: 1px solid #edeef5; font-weight: 600; }
+.home-header span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 10px; border-radius: 50%; background: linear-gradient(130deg,#34cae5,#9669f2); }
+.home-header a { padding: 9px 19px; border: 1px solid #d6d7e4; border-radius: 30px; font-size: 14px; }
+.home-main {
+  text-align: center; padding: 26px 20px 48px;
+  background: radial-gradient(ellipse at 0% 115%,#e7f8fc,transparent 40%), radial-gradient(ellipse at 102% 112%,#eee8ff,transparent 41%);
+}
+.home-logo { display: block; margin: auto; width: clamp(230px,23vw,320px); max-width: 100%; aspect-ratio: 1.33; object-fit: cover; }
+.home-title { margin: 17px 0 14px; font: 600 clamp(36px,7.8vw,88px)/1.08 'Inter Display',sans-serif; letter-spacing: -.052em; }
+.home-title em { font-weight: 500; color: #564a99; }
+.home-main p { max-width: 490px; margin: 0 auto 25px; font-size: 18px; line-height: 1.5; color: #515565; }
+.home-actions, .home-footer nav { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 20px; }
+.home-actions .home-primary { background: #242336; color: white; border-radius: 28px; padding: 14px 24px; }
+.home-footer { border-top: 1px solid #ececf2; min-height: 95px; gap: 20px; }
+.home-footer strong { font: 24px Georgia,serif; }
+@media (max-width: 560px) {
+  .home-header { height: 62px; }
+  .home-main { padding: 38px 18px 43px; }
+  .home-logo { width: 238px; }
+  .home-title { margin-top: 25px; }
+  .home-main p { font-size: 16px; max-width: 325px; }
+  .home-footer { flex-direction: column; align-items: flex-start; justify-content: center; padding-block: 22px; gap: 12px; }
+}

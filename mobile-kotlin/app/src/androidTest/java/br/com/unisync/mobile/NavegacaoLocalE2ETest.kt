@@ -26,8 +26,8 @@ class NavegacaoLocalE2ETest {
         val email = "interface-$id@example.invalid"
         val senha = "Teste-$id-42!"
         runBlocking { RepositorioAutenticacao().cadastrar("Teste Interface", email, senha, null) }
-        compose.waitUntil(15000) { compose.onAllNodes(hasText("Login") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(hasText("Login") and hasClickAction()).performClick()
+        compose.waitUntil(15000) { compose.onAllNodes(hasText("Entrar na minha conta") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText("Entrar na minha conta") and hasClickAction()).performClick()
         compose.onNodeWithText("E-mail").performTextInput(email)
         compose.onNodeWithText("Senha").performTextInput(senha)
         compose.onNode(hasText("Entrar") and hasClickAction()).performScrollTo().performClick()
@@ -80,7 +80,7 @@ class NavegacaoLocalE2ETest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Sair da conta"))
         compose.waitUntil(15000) { compose.onNodeWithText("Sair da conta").isEnabled() }
         compose.onNodeWithText("Sair da conta").performScrollTo().performClick()
-        compose.waitUntil(15000) { compose.onAllNodes(hasText("Login") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15000) { compose.onAllNodes(hasText("Entrar na minha conta") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         runBlocking { assertTrue(app.banco.lembretes().listar(sessao.usuarioId).isEmpty()); assertTrue(app.banco.alertas().listar(sessao.usuarioId).isEmpty()) }
         } finally { runBlocking {
             try { ClienteAcademico().executar("DELETE", "/lembretes/excluir/${lembrete.id}", sessao.token) }

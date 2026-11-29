@@ -220,8 +220,8 @@ class AuthenticationTests(TestCase):
         response = self.client.get(reverse("home"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Login")
-        self.assertContains(response, "Cadastre-se")
+        self.assertContains(response, reverse("login"))
+        self.assertContains(response, "Criar minha conta")
 
     def test_register_choice_page_loads(self):
         response = self.client.get(reverse("register"))

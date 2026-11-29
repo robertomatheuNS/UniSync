@@ -87,17 +87,21 @@ class MainActivity : ComponentActivity() {
                     when (tela) {
                         "inicio" -> TelaInicial(
                             aoEntrar = { modeloSessao.limparMensagem(); tela = "login" },
-                            aoCadastrar = { modeloSessao.limparMensagem(); tela = "cadastro" }
+                            aoCadastrar = { professor ->
+                                modeloSessao.limparMensagem()
+                                tela = if (professor) "cadastro_professor" else "cadastro"
+                            }
                         )
                         else -> TelaAutenticacao(
-                            cadastro = tela == "cadastro",
+                            cadastro = tela.startsWith("cadastro"),
+                            professorInicial = tela == "cadastro_professor",
                             estado = estado,
                             aoEntrar = modeloSessao::entrar,
                             aoCadastrar = modeloSessao::cadastrar,
                             aoVoltar = { tela = "inicio" },
                             aoAlternarFormulario = {
                                 modeloSessao.limparMensagem()
-                                tela = if (tela == "cadastro") "login" else "cadastro"
+                                tela = if (tela.startsWith("cadastro")) "login" else "cadastro"
                             }
                         )
                     }
