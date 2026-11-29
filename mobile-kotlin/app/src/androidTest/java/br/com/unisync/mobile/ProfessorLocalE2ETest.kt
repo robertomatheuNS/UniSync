@@ -37,9 +37,8 @@ class ProfessorLocalE2ETest {
         var sessao: SessaoAutenticada? = null
         var idCriada: String? = null
         try {
-            compose.waitUntil(15000) { compose.onAllNodes(hasText("Cadastre-se") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
-            compose.onNode(hasText("Cadastre-se") and hasClickAction()).performClick()
-            compose.onNodeWithText("Professor").performScrollTo().performClick()
+            compose.waitUntil(15000) { compose.onAllNodes(hasText("Sou professor") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(hasText("Sou professor") and hasClickAction()).performClick()
             compose.onNodeWithText("Nome completo").performTextInput("Professora Mobile")
             compose.onNodeWithText("E-mail").performTextInput(email)
             compose.onNodeWithText("Senha").performTextInput(senha)
@@ -97,7 +96,7 @@ class ProfessorLocalE2ETest {
             idCriada = null
             compose.onNode(hasContentDescription("Perfil") and hasClickAction()).performClick()
             compose.onNodeWithText("Sair da conta").performScrollTo().performClick()
-            compose.waitUntil(15000) { compose.onAllNodes(hasText("Login") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(15000) { compose.onAllNodes(hasText("Entrar na minha conta") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         } finally {
             val token = sessao?.token
             if (idCriada != null && token != null) runBlocking { academico.executar("DELETE", "/oportunidades/excluir/$idCriada", token) }

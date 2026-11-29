@@ -34,13 +34,14 @@ fun TelaAutenticacao(
     aoCadastrar: (String, String, String, String?) -> Unit,
     aoVoltar: () -> Unit,
     aoAlternarFormulario: () -> Unit,
-    modificador: Modifier = Modifier
+    modificador: Modifier = Modifier,
+    professorInicial: Boolean = false
 ) {
     var nome by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var senha by remember { mutableStateOf("") }
     var codigo by remember { mutableStateOf("") }
-    var professor by rememberSaveable { mutableStateOf(false) }
+    var professor by rememberSaveable { mutableStateOf(professorInicial) }
     var mostrarSenha by remember { mutableStateOf(false) }
     var enviado by remember { mutableStateOf(false) }
     var confirmarSaida by remember { mutableStateOf(false) }
