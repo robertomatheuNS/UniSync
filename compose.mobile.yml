@@ -1,0 +1,12 @@
+services:
+  mobile-build:
+    profiles: [mobile]
+    build:
+      context: ./mobile-kotlin
+    volumes:
+      - mobile-gradle:/root/.gradle
+      - ./mobile-kotlin/build/docker-apk:/output
+      - ${USERPROFILE}/.android/debug.keystore:/debug.keystore:ro
+
+volumes:
+  mobile-gradle:

@@ -7,6 +7,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val configuracaoLocalUsb = Properties().apply {
+    val conteudo = providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.orNull
+    if (conteudo != null) load(conteudo.reader())
+}
 val urlAutenticacao = providers.gradleProperty("unisync.authUrl")
 val urlAcademica = providers.gradleProperty("unisync.apiUrl")
 val arquivoAssinatura = providers.environmentVariable("UNISYNC_KEYSTORE_FILE")
@@ -33,8 +37,8 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "AUTH_BASE_URL", urlAutenticacao.getOrElse("http://10.0.2.2:5041").literalBuildConfig())
-            buildConfigField("String", "ACADEMIC_BASE_URL", urlAcademica.getOrElse("http://10.0.2.2:8000").literalBuildConfig())
+            buildConfigField("String", "AUTH_BASE_URL", urlAutenticacao.getOrElse(configuracaoLocalUsb.getProperty("unisync.authUrl", "http://10.0.2.2:5041")).literalBuildConfig())
+            buildConfigField("String", "ACADEMIC_BASE_URL", urlAcademica.getOrElse(configuracaoLocalUsb.getProperty("unisync.apiUrl", "http://10.0.2.2:8000")).literalBuildConfig())
         }
         release {
             buildConfigField("String", "AUTH_BASE_URL", urlAutenticacao.getOrElse("").literalBuildConfig())
