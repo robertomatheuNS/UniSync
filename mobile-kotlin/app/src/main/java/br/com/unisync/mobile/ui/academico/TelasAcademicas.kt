@@ -32,7 +32,9 @@ private fun CabecalhoAcademico(estado: EstadoAcademico, aoAtualizar: () -> Unit)
         TextButton(enabled = !estado.atualizando && !estado.salvando, onClick = aoAtualizar) { Text("Atualizar turmas e avisos") }
         if (estado.lendo || estado.atualizando || estado.salvando) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (estado.atualizadoEm == null) Text("Atualize para consultar suas turmas e avisos.", style = MaterialTheme.typography.bodySmall)
-        else Text("Última consulta: ${formatarData(Instant.ofEpochMilli(estado.atualizadoEm).toString())}", style = MaterialTheme.typography.bodySmall)
+        else Text("${if (estado.offline) "Dados salvos no aparelho" else "Última consulta"}: ${formatarData(Instant.ofEpochMilli(estado.atualizadoEm).toString())}", style = MaterialTheme.typography.bodySmall)
+        if (estado.offline) Text("Sem conexão com o serviço. Turmas e avisos podem estar desatualizados; operações exigem internet.",
+            color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         estado.erro?.let { MensagemDeErro(it) }
         estado.mensagem?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
     }
@@ -41,7 +43,7 @@ private fun CabecalhoAcademico(estado: EstadoAcademico, aoAtualizar: () -> Unit)
 @Composable
 fun TelaTurmas(estado: EstadoAcademico, professorId: String?, aoAtualizar: () -> Unit,
     aoSalvar: (String?, DadosTurma) -> Unit, aoEntrar: (String) -> Unit, aoArquivar: (String) -> Unit,
-    aoVerAvisos: (String) -> Unit, aoLimparMensagem: () -> Unit) {
+    aoVerAvisos: (String) -> Unit, aoLimparMensagem: () -> Unit, aoVerMural: ((String) -> Unit)? = null) {
     var formulario by rememberSaveable { mutableStateOf(false) }
     var edicaoId by rememberSaveable { mutableStateOf<String?>(null) }
     var entrada by rememberSaveable { mutableStateOf(false) }
@@ -86,6 +88,7 @@ fun TelaTurmas(estado: EstadoAcademico, professorId: String?, aoAtualizar: () ->
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { aoVerAvisos(turma.id) }) { Text("Ver avisos") }
+                        aoVerMural?.let { abrir -> TextButton(onClick = { abrir(turma.id) }) { Text("Ver mural") } }
                         if (professorId == turma.professorId) {
                             TextButton(enabled = !ocupado, onClick = { aoLimparMensagem(); edicaoId = turma.id; formulario = true }) { Text("Editar turma") }
                             TextButton(enabled = !ocupado, onClick = { aoLimparMensagem(); arquivarId = turma.id }) { Text("Arquivar turma") }
@@ -108,7 +111,8 @@ fun TelaTurmas(estado: EstadoAcademico, professorId: String?, aoAtualizar: () ->
 @Composable
 fun TelaAvisos(estado: EstadoAcademico, professorId: String?, turmaInicial: String?, aoAtualizar: () -> Unit,
     aoSalvar: (String?, DadosAviso) -> Unit, aoExcluir: (String) -> Unit, aoLer: (String) -> Unit,
-    aoAbrirTurmas: () -> Unit, aoLimparMensagem: () -> Unit) {
+    aoAbrirTurmas: () -> Unit, aoLimparMensagem: () -> Unit,
+    avisoInicial: String? = null, aoConsumirAviso: () -> Unit = {}) {
     var turmaId by rememberSaveable(turmaInicial) { mutableStateOf(turmaInicial.orEmpty()) }
     var apenasNaoLidos by rememberSaveable { mutableStateOf(false) }
     var detalheId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -116,6 +120,10 @@ fun TelaAvisos(estado: EstadoAcademico, professorId: String?, turmaInicial: Stri
     var edicaoId by rememberSaveable { mutableStateOf<String?>(null) }
     var excluirId by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmacaoInicial by remember { mutableIntStateOf(estado.confirmacao) }
+    LaunchedEffect(avisoInicial) { avisoInicial?.let { id ->
+        detalheId = id; turmaId = ""; apenasNaoLidos = false; formulario = false; edicaoId = null; excluirId = null
+        aoConsumirAviso()
+    } }
     LaunchedEffect(estado.confirmacao) { if (estado.confirmacao > confirmacaoInicial) {
         formulario = false; excluirId = null; detalheId = null; confirmacaoInicial = estado.confirmacao
     } }
@@ -168,6 +176,9 @@ fun TelaAvisos(estado: EstadoAcademico, professorId: String?, turmaInicial: Stri
                 estado.erro?.let { MensagemDeErro(it) }
                 if (estado.salvando) LinearProgressIndicator(Modifier.fillMaxWidth())
             } }, confirmButton = { TextButton(enabled = !estado.salvando, onClick = { detalheId = null }) { Text("Fechar") } })
+    }
+    if (detalheId != null && estado.avisos.none { it.id == detalheId }) {
+        DetalheIndisponivel("Aviso", estado.lendo || estado.atualizando, estado.erro, aoAtualizar) { detalheId = null }
     }
     val avisoEditado = estado.avisos.find { it.id == edicaoId }
     if (formulario && (edicaoId == null || avisoEditado != null)) FormularioAviso(avisoEditado, turmasProprias,

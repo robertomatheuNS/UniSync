@@ -81,6 +81,10 @@ O backend Python não realiza login nem armazena senhas de usuários.
 
 A listagem aceita filtros como `tipo`, `professor`, `futuros`, `ordenar` e `limite`.
 
+Criação e atualização aceitam `url_inscricao` e `prazo_inscricao`, ambos opcionais. A URL deve usar HTTPS, ter até 2048 caracteres e não conter credenciais. O prazo deve ter fuso explícito e ser igual ou anterior ao início do evento. A resposta inclui os dois campos e explicita o fuso UTC de datas recuperadas do MongoDB.
+
+No PATCH, omitir um campo de inscrição preserva o valor anterior e enviar `null` remove o valor. A API valida mudanças parciais de data em conjunto com o campo já armazenado e recusa a edição se essa data mudar durante a gravação. Aluno ou outro professor continuam sem acesso à edição. A inscrição acontece no site publicado pelo professor.
+
 ### Tarefas
 
 | Método | Endpoint | Acesso |
@@ -158,7 +162,7 @@ Para executar os testes sem E2E usando Docker:
 docker compose run --rm --build --no-deps api python -m pytest -m "not e2e" -v
 ```
 
-**Última execução informada:** 59 testes passaram, excluindo E2E.
+**Validação do mural e anexos:** 188 testes unitários e HTTP aprovados, excluindo o teste Pytest marcado como E2E.
 
 ### Teste de integração E2E
 
@@ -181,15 +185,70 @@ O E2E com login real do .NET ainda está pendente de confirmação na revisão f
 
 ## 9. Estado atual do projeto
 
-O backend Python possui as funcionalidades principais do MVP implementadas.
+Estão implementados CRUD de oportunidades, tarefas e lembretes, turmas com matrícula por código, avisos com confirmação de leitura e publicações do mural. As rotas privadas validam identidade e permissões a partir do JWT emitido pelo .NET. A persistência utiliza MongoDB e Beanie.
 
-**Concluído:**
-- CRUD de oportunidades e tarefas.
-- Persistência com MongoDB e Beanie.
-- Validação de JWT emitido pelo .NET.
-- Permissões baseadas em papéis e propriedade dos registros.
-- Testes unitários e HTTP, com 59 testes passando na última execução informada.
-- Execução em containers Docker.
+Os fluxos Android usam as APIs locais diretamente. O script `../mobile-kotlin/scripts/testar-academico-local.sh` valida os ciclos reais de turmas, avisos, tarefas, lembretes e mural com contas técnicas. O teste Pytest E2E de oportunidades descrito acima é um roteiro separado e exige suas próprias variáveis de ambiente.
 
-**Pendente de validação ou alinhamento:**
-- Confirm
+O mural inclui comentários com edição e moderação, curtidas individuais e anexos privados. Continuam previstas a definição de eventos remotos e notificações push. A existência desses itens no plano não significa que já façam parte dos contratos publicados.
+
+## Mural colaborativo por turma
+
+As rotas exigem o JWT da API .NET. Alunos matriculados e o professor responsável podem publicar e ler conteúdo nas turmas ativas às quais têm acesso. O autor edita o próprio texto; a exclusão é permitida ao autor ou ao professor responsável pela turma. Publicações de turmas arquivadas ficam indisponíveis.
+
+| Método | Rota | Uso |
+|---|---|---|
+| GET | `/mural/listar` | Página de resumos das turmas autorizadas |
+| POST | `/mural/criar` | Criar publicação em turma autorizada |
+| GET | `/mural/buscar/{id}` | Detalhe com conteúdo completo |
+| PATCH | `/mural/atualizar/{id}` | Editar publicação própria com controle de versão |
+| DELETE | `/mural/excluir/{id}?versao=1` | Remover publicação da versão confirmada |
+
+Criação recebe `turma_id`, `titulo` (3–100 caracteres) e `conteudo` (1–5000). A edição recebe `titulo`, `conteudo` e `versao` (inteiro positivo); turma, autor e perfil não podem ser alterados. Espaços nas extremidades são removidos e campos extras são recusados. Autor e perfil são obtidos do token no servidor.
+
+A listagem aceita `turma_id` opcional, `limite` entre 1 e 50 (padrão 20) e `antes` como cursor da página anterior. Retorna `{ "itens": [...], "proxima_pagina": "id" }`; cursor nulo indica a última página. O filtro de autorização é aplicado em cada consulta. A ordem é decrescente por identificador; atualizar a primeira página incorpora novas publicações.
+
+Cada resumo contém `id`, `turma_id`, `turma_nome`, `disciplina`, `autor_id`, `autor`, `papel_autor`, `titulo`, `resumo`, `criado_em`, `atualizado_em`, `versao`, `pode_editar` e `pode_excluir`. O detalhe acrescenta `conteudo`. Datas são expostas em UTC com fuso explícito. As permissões da resposta orientam a interface e continuam sendo verificadas no servidor.
+
+Edição e exclusão conferem a versão atomicamente. Uma revisão desatualizada recebe **409**, sem sobrescrever ou remover a versão nova. A exclusão retira o item das consultas e registra internamente quem o removeu. Falta de acesso retorna **403**; publicação removida ou turma arquivada retorna **404**.
+
+Esta entrega inclui publicações de texto, comentários, curtidas individuais, anexos privados, filtros e paginação. Push não faz parte deste contrato.
+
+### Comentários e curtidas
+
+| Método | Rota | Uso |
+|---|---|---|
+| GET | `/mural/{publicacao_id}/curtida` | Total de curtidas e estado do usuário atual |
+| PUT | `/mural/{publicacao_id}/curtida` | Definir `{ "curtiu": true }` ou `{ "curtiu": false }` |
+| GET | `/mural/{publicacao_id}/comentarios` | Página de comentários; aceita `antes` e `limite` (1–50, padrão 20) |
+| POST | `/mural/{publicacao_id}/comentarios` | Criar com `{ "conteudo": "texto" }` |
+| PATCH | `/mural/{publicacao_id}/comentarios/{id}` | Editar com `conteudo` e `versao` |
+| DELETE | `/mural/{publicacao_id}/comentarios/{id}?versao=1` | Remover a versão confirmada |
+
+O comentário deve ter de 1 a 2000 caracteres, após remover espaços nas extremidades. Sua autoria é extraída do JWT. Somente o autor edita o texto; o autor ou o professor responsável pela turma pode removê-lo. A versão é conferida atomicamente e uma revisão antiga recebe 409. Comentários são ordenados por identificador decrescente e retornam `itens` e `proxima_pagina`.
+
+Cada comentário contém `id`, `publicacao_id`, `autor_id`, `autor`, `papel_autor`, `conteudo`, `criado_em`, `atualizado_em`, `versao`, `pode_editar` e `pode_excluir`. Os horários são expostos em UTC com fuso explícito. A remoção da publicação ou o arquivamento da turma bloqueia também comentários e curtidas; um comentário não pode ser acessado por outra publicação.
+
+A curtida usa operações atômicas e idempotentes: repetir o mesmo PUT não duplica nem alterna a reação. A resposta contém apenas `publicacao_id`, `total_curtidas` e `curtiu`, sem expor a lista de usuários. Os resumos e detalhes da publicação também incluem `total_curtidas` e `curtiu`. Alterar uma curtida não incrementa a versão do texto da publicação.
+
+O Android só limpa o rascunho de comentário após confirmação do servidor; curtir não apaga o texto. A conversa utiliza lista com paginação e mantém o texto e sua versão ao recriar a tela. As leituras ficam na memória da sessão; esta etapa não implementa cache persistente ou sincronização remota em segundo plano para o mural.
+
+### Anexos privados do mural
+
+Após criar a publicação, seu autor pode anexar até **três arquivos**, de até **4 MiB cada**: PDF (`application/pdf`), PNG (`image/png`) ou JPEG (`image/jpeg`). A extensão deve corresponder ao tipo e a API verifica assinaturas de início/fim do conteúdo. Nomes têm até 150 caracteres e não podem conter separadores de caminho ou caracteres de controle. Arquivos vazios, tipos diferentes e envios incompletos são rejeitados.
+
+| Método | Rota | Uso |
+|---|---|---|
+| GET | `/mural/{publicacao_id}/anexos` | Metadados, permissões e limites |
+| PUT | `/mural/{publicacao_id}/anexos/{anexo_id}?nome=roteiro.pdf` | Enviar bytes do arquivo com seu Content-Type |
+| GET | `/mural/{publicacao_id}/anexos/{anexo_id}/conteudo` | Baixar bytes após autorização |
+| DELETE | `/mural/{publicacao_id}/anexos/{anexo_id}` | Remover arquivo; operação idempotente |
+
+O cliente gera um identificador hexadecimal de 24 caracteres para cada seleção. PUT recebe o conteúdo bruto, sem multipart, base64 ou compressão de transporte. Retorna **201** no primeiro envio e **200** para o mesmo identificador, nome, tipo e SHA-256. Reutilizar o identificador para outro conteúdo retorna **409**. Um quarto anexo também retorna **409**; arquivo acima do limite retorna **413** e tipo/assinatura incompatível retorna **415**. O corpo é lido em partes e o limite é aplicado mesmo sem Content-Length.
+
+A listagem retorna `itens`, `pode_adicionar`, `limite` e `tamanho_maximo`. Cada item contém `id`, `publicacao_id`, `nome`, `tipo`, `tamanho`, `sha256`, `criado_em` e `pode_excluir`; não inclui os bytes ou uma URL pública. Somente o autor adiciona arquivos. O autor e o professor responsável podem removê-los; os participantes autorizados da turma ativa podem baixar. Cada operação verifica o JWT, a publicação e a turma, inclusive após receber o corpo de um envio. Arquivamento e exclusão da publicação impedem novos acessos.
+
+Os binários ficam no MongoDB, em um array limitado da própria publicação. Limite de quantidade e gravação são atômicos. Os três arquivos somam no máximo 12 MiB, abaixo do [limite BSON de 16 MiB](https://www.mongodb.com/docs/manual/reference/limits/#bson-document-size). Essa política evita armazenamento auxiliar e arquivos órfãos nesta etapa. Consultas de publicações e curtidas projetam somente metadados, excluindo `anexos.dados`; apenas o download consulta o binário correspondente. Remover um anexo apaga seus bytes, e excluir a publicação remove todos os seus anexos na mesma escrita. Anexos não alteram a versão do texto da publicação.
+
+O download usa `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` e `Cache-Control: private, no-store`. O Android confere tamanho e SHA-256 antes de abrir. A seleção usa o seletor do sistema sem permissão ampla de armazenamento; o envio mostra progresso e mantém a seleção/identificador em caso de falha ou recriação da tela. Abertura usa uma cópia transitória no cache privado e URI do FileProvider com acesso somente de leitura para o aplicativo escolhido. O encerramento da sessão limpa as cópias e revoga suas permissões; abrir novamente exige nova consulta autenticada. Isso não implementa disponibilidade offline dos anexos.
+
+Para validar API e interface com serviços reais, execute `ANDROID_SERIAL=emulator-5556 ../mobile-kotlin/scripts/testar-academico-local.sh` com o emulador temporário e as APIs locais disponíveis. O ciclo cobre envio e download, limite de três arquivos de 4 MiB, reenvio idempotente, moderação, isolamento entre contas e bloqueio após remover a publicação ou arquivar a turma. O teste de UI usa um resultado controlado do contrato do seletor do Android e lê uma URI real do FileProvider; não automatiza a interface de um provedor externo de documentos.

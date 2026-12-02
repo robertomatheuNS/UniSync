@@ -1,42 +1,34 @@
 {% load static %}
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UniSync</title>
-
-    <link rel="stylesheet" href="{% static 'authentication/css/login.css' %}">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UniSync</title>
+  <link rel="stylesheet" href="{% static 'authentication/home/home.css' %}">
 </head>
-<body class="home-page">
-    <main class="home-page__content">
-        <section class="hero-section">
-            <header class="hero-section__header">
-                <h1>Veja na prática</h1>
-
-                <nav class="hero-section__navigation">
-                    <a href="{% url 'login' %}">Login</a>
-                    <a href="{% url 'register' %}">Cadastre-se</a>
-                </nav>
-            </header>
-
-            <div class="hero-section__footer">
-                <h2>UNISYNC</h2>
-
-                <div class="hero-section__images">
-                    <img
-                        src="{% static 'authentication/images/group-study.jpg' %}"
-                        alt="Estudantes reunidos"
-                    >
-
-                    <img
-                        src="{% static 'authentication/images/students-looking-down.jpg' %}"
-                        alt="Estudantes utilizando tecnologia"
-                    >
-                </div>
-            </div>
-        </section>
-    </main>
+<body class="home" style="margin: 0">
+  <header class="home-header">
+    <span>Portal acadêmico</span>
+    <a href="{% url 'login' %}">Entrar ↗</a>
+  </header>
+  <main class="home-main">
+    <video class="home-logo" poster="{% static 'authentication/home/logo.jpg' %}" aria-label="UniSync" autoplay muted loop playsinline>
+      <source src="{% static 'authentication/home/unisync.mp4' %}" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+    </video>
+    <h1 class="home-title">Veja na <em>prática.</em></h1>
+    <p>Acompanhe suas turmas, descubra oportunidades e organize as tarefas da semana.</p>
+    <div class="home-actions">
+      <a class="home-primary" href="{% url 'register' %}">Criar minha conta</a>
+      <a href="{% url 'login' %}">Já tenho conta ↗</a>
+    </div>
+  </main>
+  <footer class="home-footer">
+    <strong>Primeiro acesso?</strong>
+    <nav aria-label="Cadastro por perfil">
+      <a href="{% url 'register_form' 'aluno' %}">Sou aluno ↗</a>
+      <a href="{% url 'register_form' 'professor' %}">Sou professor ↗</a>
+    </nav>
+  </footer>
 </body>
 </html>
